@@ -1,3 +1,4 @@
+
 # Crypto Data Pipeline (ELT)
 
 CoinGecko API üzerinden çekilen kripto para verilerini PostgreSQL veritabanına aktaran ve Pandas ile analitik metrikler türeten bir veri boru hattı (data pipeline) projesidir.
@@ -12,6 +13,7 @@ CoinGecko API üzerinden çekilen kripto para verilerini PostgreSQL veritabanın
 
 ## Sistem Mimarisi
 
+```text
 [ CoinGecko API ]
        |
        v (Extract)
@@ -26,47 +28,71 @@ CoinGecko API üzerinden çekilen kripto para verilerini PostgreSQL veritabanın
        v (Load - Final Analytics)
 [ PostgreSQL (Docker) ] -> crypto_analytics tablosu
 
+```
+
 ## Veri Modeli ve Dönüşüm Adımları
 
 Projede iki katmanlı bir veri mimarisi kullanılmıştır:
 
 1. Staging Katmanı (staging_crypto):
-   API'den çekilen ham verileri (coin adı, sembol, anlık fiyat, piyasa değeri, 24 saatlik hacim) olduğu gibi saklar.
-
+API'den çekilen ham verileri (coin adı, sembol, anlık fiyat, piyasa değeri, 24 saatlik hacim) olduğu gibi saklar.
 2. Analitik Katmanı (crypto_analytics):
-   Pandas ile işlenerek türetilen metrikleri barındırır:
-   * market_cap_share_pct: Coinin çekilen toplam piyasa değeri içindeki yüzde payı.
-   * volume_to_market_cap_ratio: Likidite oranı (24 saatlik hacim / piyasa değeri).
-   * market_sentiment: Son 24 saatlik fiyat değişimine göre atanan duyarlılık etiketi (BULLISH / BEARISH).
+Pandas ile işlenerek türetilen metrikleri barındırır:
+* market_cap_share_pct: Coinin çekilen toplam piyasa değeri içindeki yüzde payı.
+* volume_to_market_cap_ratio: Likidite oranı (24 saatlik hacim / piyasa değeri).
+* market_sentiment: Son 24 saatlik fiyat değişimine göre atanan duyarlılık etiketi (BULLISH / BEARISH).
+
+
 
 ## Kurulum ve Çalıştırma
 
 1. Repoyu klonlayın ve proje dizinine geçin:
-   git clone https://github.com/KULLANICI_ADIN/crypto_data_pipeline.git
-   cd crypto_data_pipeline
+
+```bash
+git clone [https://github.com/KULLANICI_ADIN/crypto_data_pipeline.git](https://github.com/KULLANICI_ADIN/crypto_data_pipeline.git)
+cd crypto_data_pipeline
+
+```
 
 2. Sanal ortamı oluşturun ve bağımlılıkları yükleyin:
-   python -m venv .venv
 
-   Windows (PowerShell):
-   .\.venv\Scripts\Activate
+```bash
+python -m venv .venv
 
-   Linux/macOS:
-   source .venv/bin/activate
+# Windows (PowerShell):
+.\.venv\Scripts\Activate
 
-   pip install -r requirements.txt
+# Linux/macOS:
+source .venv/bin/activate
+
+pip install -r requirements.txt
+
+```
 
 3. Veritabanını Docker ile başlatın:
-   docker compose up -d
+
+```bash
+docker compose up -d
+
+```
 
 4. Boru hattını çalıştırın:
-   python main.py
+
+```bash
+python main.py
+
+```
 
 5. Veritabanı sorgusu ile sonuçları doğrulayın:
-   docker exec -it crypto_postgres psql -U crypto_user -d crypto_db -c "SELECT symbol, current_price_usd, market_cap_share_pct, market_sentiment FROM crypto_analytics LIMIT 5;"
+
+```bash
+docker exec -it crypto_postgres psql -U crypto_user -d crypto_db -c "SELECT symbol, current_price_usd, market_cap_share_pct, market_sentiment FROM crypto_analytics LIMIT 5;"
+
+```
 
 ## Klasör Yapısı
 
+```text
 crypto_data_pipeline/
 ├── sql/
 │   └── init.sql             # Staging tablosu kurulum SQL scripti
@@ -78,3 +104,5 @@ crypto_data_pipeline/
 ├── main.py                  # Pipeline ana çalıştırıcı
 ├── requirements.txt         # Proje bağımlılıkları
 └── README.md                # Proje dokümantasyonu
+
+```
