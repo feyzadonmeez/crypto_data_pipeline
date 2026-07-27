@@ -1,32 +1,80 @@
-# End-to-End Crypto Data Pipeline (ELT)
+# Crypto Data Pipeline (ELT)
 
-Uçtan uca tasarlanmış, **CoinGecko API**'sinden canlı kripto para verilerini çeken, **Docker** konteynerinde çalışan **PostgreSQL** veritabanına aktaran ve **Pandas** ile iş zekası metrikleri türeten modüler bir Veri Boru Hattı (Data Pipeline) projesidir.
+CoinGecko API üzerinden çekilen kripto para verilerini PostgreSQL veritabanına aktaran ve Pandas ile analitik metrikler türeten bir veri boru hattı (data pipeline) projesidir.
 
----
+## Teknolojiler
 
-##  Kullanılan Teknolojiler
-
-![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Container-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458?style=for-the-badge&logo=pandas&logoColor=white)
-![Git](https://img.shields.io/badge/Git-Version%20Control-F05032?style=for-the-badge&logo=git&logoColor=white)
-
----
+* Python 3.13
+* PostgreSQL 15
+* Docker / Docker Compose
+* Pandas
+* psycopg2
 
 ## Sistem Mimarisi
 
-```text
-[ Live CoinGecko API ]
-          │
-          ▼ (Extract)
-  [ Python Script ]
-          │
-          ▼ (Load - Batch Insert)
-[ Docker Container: PostgreSQL ] ➔ (staging_crypto Table)
-          │
-          ▼ (Transform - Feature Engineering)
-    [ Pandas Data ]
-          │
-          ▼ (Load - Final Analytics)
-[ Docker Container: PostgreSQL ] ➔ (crypto_analytics Table)
+[ CoinGecko API ]
+       |
+       v (Extract)
+[ Python Script ]
+       |
+       v (Load - Batch Insert)
+[ PostgreSQL (Docker) ] -> staging_crypto tablosu
+       |
+       v (Transform - Feature Engineering)
+[ Pandas ]
+       |
+       v (Load - Final Analytics)
+[ PostgreSQL (Docker) ] -> crypto_analytics tablosu
+
+## Veri Modeli ve Dönüşüm Adımları
+
+Projede iki katmanlı bir veri mimarisi kullanılmıştır:
+
+1. Staging Katmanı (staging_crypto):
+   API'den çekilen ham verileri (coin adı, sembol, anlık fiyat, piyasa değeri, 24 saatlik hacim) olduğu gibi saklar.
+
+2. Analitik Katmanı (crypto_analytics):
+   Pandas ile işlenerek türetilen metrikleri barındırır:
+   * market_cap_share_pct: Coinin çekilen toplam piyasa değeri içindeki yüzde payı.
+   * volume_to_market_cap_ratio: Likidite oranı (24 saatlik hacim / piyasa değeri).
+   * market_sentiment: Son 24 saatlik fiyat değişimine göre atanan duyarlılık etiketi (BULLISH / BEARISH).
+
+## Kurulum ve Çalıştırma
+
+1. Repoyu klonlayın ve proje dizinine geçin:
+   git clone https://github.com/KULLANICI_ADIN/crypto_data_pipeline.git
+   cd crypto_data_pipeline
+
+2. Sanal ortamı oluşturun ve bağımlılıkları yükleyin:
+   python -m venv .venv
+
+   Windows (PowerShell):
+   .\.venv\Scripts\Activate
+
+   Linux/macOS:
+   source .venv/bin/activate
+
+   pip install -r requirements.txt
+
+3. Veritabanını Docker ile başlatın:
+   docker compose up -d
+
+4. Boru hattını çalıştırın:
+   python main.py
+
+5. Veritabanı sorgusu ile sonuçları doğrulayın:
+   docker exec -it crypto_postgres psql -U crypto_user -d crypto_db -c "SELECT symbol, current_price_usd, market_cap_share_pct, market_sentiment FROM crypto_analytics LIMIT 5;"
+
+## Klasör Yapısı
+
+crypto_data_pipeline/
+├── sql/
+│   └── init.sql             # Staging tablosu kurulum SQL scripti
+├── scripts/
+│   ├── extract_data.py      # API veri çekme işlemleri
+│   ├── load_data.py         # Staging tablosuna veri aktarımı
+│   └── transform_data.py    # Pandas ile veri dönüşümü ve analitik tabloya yazma
+├── docker-compose.yml       # PostgreSQL konteyner yapılandırması
+├── main.py                  # Pipeline ana çalıştırıcı
+├── requirements.txt         # Proje bağımlılıkları
+└── README.md                # Proje dokümantasyonu
